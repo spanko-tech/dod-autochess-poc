@@ -1,0 +1,62 @@
+@page "/"
+@inject GameStateService GameState
+@implements IDisposable
+
+<h2>AutoChess — Frame @GameState.CurrentState.Frame</h2>
+
+@if (!GameState.CurrentState.Entities.Any())
+{
+    <p>Waiting for game state...</p>
+}
+else
+{
+    <table>
+        <thead>
+        <tr>
+            <th>Entity</th>
+            <th>HP</th>
+            <th>Bar</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var entity in GameState.CurrentState.Entities)
+        {
+            <tr>
+                <td>Entity @entity.Id</td>
+                <td>@entity.CurrentHP / @entity.MaxHP</td>
+                <td>
+                    <div class="hp-bar-bg">
+                        <div class="hp-bar-fill"
+                             style="width: @(entity.MaxHP > 0 ? (entity.CurrentHP * 100 / entity.MaxHP) : 0)%">
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private bool _subscribed = false;
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !_subscribed)
+        {
+            _subscribed = true;
+            GameState.OnStateChanged += OnGameStateChanged;
+        }
+        return Task.CompletedTask;
+    }
+
+    private void OnGameStateChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        GameState.OnStateChanged -= OnGameStateChanged;
+    }
+}

@@ -1,0 +1,16 @@
+body { font-family: monospace; background: #1a1a1a; color: #eee; padding: 2rem; }
+table { border-collapse: collapse; width: 400px; }
+th, td { padding: 8px 12px; border: 1px solid #444; }
+
+.hp-bar-bg {
+    background: #333;
+    border-radius: 4px;
+    height: 16px;
+    width: 150px;
+}
+.hp-bar-fill {
+    background: #4caf50;
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease; /* smooth HP changes */
+}
