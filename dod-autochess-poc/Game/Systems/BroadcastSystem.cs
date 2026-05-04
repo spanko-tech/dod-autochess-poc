@@ -3,12 +3,9 @@ using dod_autochess_poc.Core.Systems;
 using dod_autochess_poc.Core.Time;
 using dod_autochess_poc.UI;
 using dod_autochess_poc.UI.Dtos;
-using dod_autochess_poc.UI.Hubs;
-using Microsoft.AspNetCore.SignalR;
 
 namespace dod_autochess_poc.Game;
 
-[Reads(typeof(HealthComponent))]
 public class BroadcastSystem : ISystem
 {
     private readonly EntityManager _entityManager;

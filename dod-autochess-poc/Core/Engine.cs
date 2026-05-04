@@ -34,27 +34,29 @@ public class Engine : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken cancellationToken)
     {
         _logger.LogInformation("Starting engine loop");
-        
-        Entity entity1 = _entityManager.CreateEntity();
-        _entityManager.Add(entity1, new HealthComponent() { CurrentHealth = 100, MaxHealth = 100 });
-        
-        Entity entity2 = _entityManager.CreateEntity();
-        _entityManager.Add(entity2, new HealthComponent() { CurrentHealth = 150, MaxHealth = 150 });
-        
+
+        _entityManager.CreateEntity(e => _entityManager.Add(e, new HealthComponent { CurrentHealth = 100, MaxHealth = 100 }));
+        _entityManager.CreateEntity(e => _entityManager.Add(e, new HealthComponent { CurrentHealth = 150, MaxHealth = 150 }));
+        _entityManager.Update();
+
         TimeSpan targetFrameTime = TimeSpan.FromMilliseconds(1000.0 / _configuration.TargetFPS);
 
         while (!cancellationToken.IsCancellationRequested)
         {
             DateTime frameStart = DateTime.UtcNow;
-            _entityManager.Add(entity1, new DamageComponent() { Amount = 10 });
-            _entityManager.Add(entity1, new HealComponent() { Amount = 5 });
-            
-            _entityManager.Add(entity2, new DamageComponent() { Amount = 10 });
-            _entityManager.Add(entity2, new HealComponent() { Amount = 20 });
-            
+
+            foreach (var e in _entityManager.QueryEntities(e => _entityManager.Has<HealthComponent>(e)))
+            {
+                _entityManager.Add(e, new DamageComponent { Amount = 10 });
+                _entityManager.Add(e, new HealComponent { Amount = 5 });
+            }
+
+            _entityManager.Update();
+
             _timeManager.Tick();
             await _systemManager.RunAsync(cancellationToken);
-            _entityManager.Flush();
+
+            _entityManager.Update();
             
             var elapsed = DateTime.UtcNow - frameStart;
             var remaining = targetFrameTime - elapsed;

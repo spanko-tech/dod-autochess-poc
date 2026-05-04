@@ -4,9 +4,6 @@ using Microsoft.Extensions.Logging;
 
 namespace dod_autochess_poc.Game;
 
-
-[Reads(typeof(HealComponent))]
-[Writes(typeof(HealthComponent))]
 public class HealSystem : ISystem
 {
     private readonly EntityManager _entityManager;

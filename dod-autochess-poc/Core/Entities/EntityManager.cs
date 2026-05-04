@@ -11,7 +11,12 @@ public class EntityManager
 
     private readonly uint[] _generations;
     private readonly Queue<uint> _recycledEntities;
-    private readonly List<Entity> _toDelete;
+
+    private readonly List<Action> _toCreate = new();
+    private readonly List<Action> _toAdd = new();
+    private readonly List<Action> _toRemove = new();
+    private readonly List<Entity> _toDelete = new();
+
     private uint _nextId;
 
     public EntityManager(IConfiguration configuration, ComponentRegistry componentRegistry)
@@ -19,16 +24,15 @@ public class EntityManager
         _configuration = configuration.GetSection("EngineConfiguration").Get<EngineConfiguration>();
         _componentRegistry = componentRegistry;
         _generations = new uint[_configuration.MaxEntities];
-        _toDelete = new List<Entity>();
         _recycledEntities = new Queue<uint>();
     }
-    
+
     public IEnumerable<Entity> QueryEntities(params Func<Entity, bool>[] filters)
     {
         for (uint i = 0; i < _nextId; i++)
         {
             Entity e = new Entity(i, _generations[i]);
-            if(Exists(e) && filters.All(filter => filter(e)))
+            if (Exists(e) && filters.All(f => f(e)))
                 yield return e;
         }
     }
@@ -43,25 +47,29 @@ public class EntityManager
         return _componentRegistry.Get<T>().Has(e);
     }
 
+    public bool Exists(Entity e)
+    {
+        return _generations[e.Id] == e.Generation;
+    }
+
+
+    public void CreateEntity(Action<Entity> onCreate)
+    {
+        _toCreate.Add(() =>
+        {
+            var e = CreateImmediate();
+            onCreate(e);
+        });
+    }
+
     public void Add<T>(Entity e, T c) where T : struct, IComponent
     {
-        _componentRegistry.Get<T>().Add(e, c);
+        _toAdd.Add(() => _componentRegistry.Get<T>().Add(e, c));
     }
 
     public void Remove<T>(Entity e) where T : struct, IComponent
     {
-        _componentRegistry.Get<T>().Remove(e);
-    }
-    
-    public Entity CreateEntity()
-    {
-        uint entityId = GetNextId();
-        return new Entity(entityId, _generations[entityId]);
-    }
-
-    public bool Exists(Entity e)
-    {
-        return _generations[e.Id] == e.Generation;
+        _toRemove.Add(() => _componentRegistry.Get<T>().Remove(e));
     }
 
     public void DeleteEntity(Entity e)
@@ -69,8 +77,18 @@ public class EntityManager
         _toDelete.Add(e);
     }
 
-    public void Flush()
+
+    public void Update()
     {
+        foreach (var action in _toCreate) action();
+        _toCreate.Clear();
+
+        foreach (var action in _toAdd) action();
+        _toAdd.Clear();
+
+        foreach (var action in _toRemove) action();
+        _toRemove.Clear();
+
         foreach (var e in _toDelete)
         {
             _componentRegistry.RemoveEntity(e);
@@ -79,7 +97,13 @@ public class EntityManager
         }
         _toDelete.Clear();
     }
-    
+
+    private Entity CreateImmediate()
+    {
+        uint id = GetNextId();
+        return new Entity(id, _generations[id]);
+    }
+
     private uint GetNextId()
     {
         if (_recycledEntities.Count > 0)
